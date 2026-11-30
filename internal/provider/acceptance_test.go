@@ -1,22 +1,22 @@
 package provider
 
-// The acceptance harness (plan 34 D12, HOD-2772).
+// The acceptance harness.
 //
-// An acceptance test runs Terraform against a Hodor stack built from the
-// colibri-core branch: postgres, redis and the api, reached on the public
-// API's host. It runs only with TF_ACC=1, in colibri-core's CI or on a
-// developer's local stack, never against a deployed Hodor: the provider only
+// An acceptance test runs Terraform against a local Hodor stack: postgres,
+// redis and the api, reached on the public API's host. It runs only with
+// TF_ACC=1, in CI or on a developer's local stack, never against a deployed
+// Hodor: the provider only
 // sends a key over http:// to a loopback host, and the seed refuses any
 // database but a local stack's.
 //
-// Each test gets a workspace of its own, made by the seed of the stack
-// (apps/api/scripts/seed_terraform_acceptance.py) outside the public API, with
+// Each test gets a workspace of its own, made by the stack's seed outside the
+// public API, with
 // a workspace API key the harness generates and hands to the seed on stdin. No
 // two tests share a workspace, so they run in parallel and never write the
-// same resource at once (HOD-2779). The workspace's catalog holds a fake
+// same resource at once. The workspace's catalog holds a fake
 // connector, accWorkspace.FakeIntegration, which takes any API key and is never
 // called. The workspace has two members besides its admin, accWorkspace.Members, whom a group takes by their email:
-// a person joins a workspace only in the app (HOD-2770).
+// a person joins a workspace only in the app.
 //
 // A resource's acceptance tests go in its <name>_resource_test.go:
 //
@@ -28,16 +28,15 @@ package provider
 //		})
 //	}
 //
-// The environment, which the CI job sets (.github/workflows/terraform-provider.yml):
+// The environment, which the CI job sets:
 //
 //	TF_ACC=1
 //	HODOR_ENDPOINT   the stack's public API host, e.g. http://api.hodor.localhost:8000
 //	HODOR_ACC_SEED   a shell command that runs the seed in the stack's api container,
-//	                 reading the key on stdin, e.g.
-//	                 docker compose ... exec -T api python -m scripts.seed_terraform_acceptance
+//	                 reading the key on stdin, e.g. docker compose ... exec -T api <seed>
 //
 // These three are the whole interface between the tests and the stack: a
-// released provider's tests run against a newer stack the same way (HOD-2774).
+// released provider's tests run against a newer stack the same way.
 
 import (
 	"bytes"
@@ -82,7 +81,7 @@ type accWorkspace struct {
 	// "hodor_integration" finds.
 	FakeIntegration string
 	// FakeIntegrationID is that integration's id (`int_...`), which a
-	// connector's `integration` names (plan 39 D9).
+	// connector's `integration` names.
 	FakeIntegrationID string
 	// Members are the emails of the workspace's two members besides its
 	// admin, as their accounts hold them.
@@ -191,7 +190,7 @@ func newWorkspaceKey() (string, error) {
 }
 
 // test runs tc in the workspace: the provider holds the workspace's key, and
-// Terraform below 1.11, which lacks write-only attributes (plan 34 D9),
+// Terraform below 1.11, which lacks write-only attributes,
 // skips it. tc's own factories, when it sets them, are kept.
 func (ws *accWorkspace) test(t *testing.T, tc resource.TestCase) {
 	t.Helper()
@@ -235,7 +234,7 @@ func (ws *accWorkspace) client(t *testing.T) *client.Client {
 }
 
 // publicIDPattern matches an id of the given prefix as Hodor makes one: the
-// prefix and 12 letters and digits (plan 39 D6), what an import id names.
+// prefix and 12 letters and digits, what an import id names.
 func publicIDPattern(prefix string) *regexp.Regexp {
 	return regexp.MustCompile(`^` + regexp.QuoteMeta(prefix) + `[0-9A-Za-z]{12}$`)
 }

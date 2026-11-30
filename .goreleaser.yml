@@ -2,9 +2,8 @@
 # public mirror, TryColibri/terraform-provider-hodor, at its tag vX.Y.Z, in the
 # layout the Terraform Registry reads: one zip per platform, a SHA256SUMS file
 # signed with the GPG key the Registry knows for the namespace, and the
-# manifest naming the plugin protocol. It runs in colibri-core's release
-# workflow (.github/workflows/terraform-provider-release.yml), never by hand,
-# with the Go of go.mod and these variables:
+# manifest naming the plugin protocol. It runs in the release workflow, never
+# by hand, with the Go of go.mod and these variables:
 #
 #   GITHUB_TOKEN     the release bot's credential, which creates the mirror's release
 #   GPG_FINGERPRINT  the signing key's fingerprint, imported by the workflow

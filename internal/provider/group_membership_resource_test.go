@@ -75,7 +75,7 @@ func TestImportTakesAGroupIDAndAnEmail(t *testing.T) {
 }
 
 // notWorkspaceMember is the 422 the API answers to a `PUT` of an email no
-// member of the workspace has (public-api-workspace-resources/decisions.md#DEC-13).
+// member of the workspace has.
 func notWorkspaceMember() error {
 	body := `{"type": "https://api.hodor.ai/problems/validation-failed", "title": "Validation failed", "status": 422,
 		"detail": "No member of the workspace has this email; a person joins the workspace in the app first.",
@@ -113,7 +113,7 @@ func TestAddAPIErrorPutsAPathErrorOnTheAttributeOfItsName(t *testing.T) {
 	}
 }
 
-// --- Acceptance tests (DEC-4) ----------------------------------------------
+// --- Acceptance tests ------------------------------------------------------
 
 // memberGone checks that the group the state's group resource holds has no
 // member with email.
@@ -138,7 +138,7 @@ func memberGone(t *testing.T, ws *accWorkspace, email string) acc.TestCheckFunc 
 func requireMembers(t *testing.T, ws *accWorkspace) (string, string) {
 	t.Helper()
 	if len(ws.Members) < 2 {
-		t.Fatalf("the seed printed %d members (%v), want 2: the stack predates HOD-2770", len(ws.Members), ws.Members)
+		t.Fatalf("the seed printed %d members (%v), want 2: the stack's seed predates the workspace's members", len(ws.Members), ws.Members)
 	}
 	return ws.Members[0], ws.Members[1]
 }

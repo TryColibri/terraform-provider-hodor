@@ -1,27 +1,32 @@
 ---
 page_title: "hodor_contract_version Resource - Hodor"
-subcategory: ""
+subcategory: "Contracts"
 description: |-
-  One version of a contract: its complete configuration, the tools it opens on each connector, the groups it serves and Code Mode. A version is immutable: changing any attribute creates a new version in place of this one, and destroying it only removes it from the state, since Hodor keeps every version. The contract's latest version is the one in force while the contract is on: creating a version puts it in force at once, or, while the contract is off (hodor_contract's enabled), stores it until the contract is switched on. Declare one per contract. To roll back, restore the older configuration and apply: a new version, under a new number. Import it by its contract's id and its id, ctr_.../ctv_...; importing a version puts nothing in force.
+  Manages a version of a contract. It sets the tools the contract grants on each connector, the groups whose members get them, and Code Mode.
 ---
 
 # hodor_contract_version (Resource)
 
-One version of a contract: its complete configuration, the tools it opens on each connector, the groups it serves and Code Mode. A version is immutable: changing any attribute creates a new version in place of this one, and destroying it only removes it from the state, since Hodor keeps every version. The contract's latest version is the one in force while the contract is on: creating a version puts it in force at once, or, while the contract is off (`hodor_contract`'s `enabled`), stores it until the contract is switched on. Declare one per contract. To roll back, restore the older configuration and apply: a new version, under a new number. Import it by its contract's id and its id, `ctr_.../ctv_...`; importing a version puts nothing in force.
+Manages a version of a contract. It sets the tools the contract grants on each connector, the groups whose members get them, and Code Mode.
+
+To change what a contract grants, disable it, or roll it back, see [Managing contract versions](https://registry.terraform.io/providers/trycolibri/hodor/latest/docs/guides/managing-contract-versions).
+
+~> **Note:** Declare one `hodor_contract_version` per contract. With two, each apply makes the version Terraform creates last the contract's current version.
+
+~> **Note:** A version is never edited: any change creates a new version. Destroying a version only removes it from the state, and Hodor keeps it until the contract is deleted.
 
 ## Example Usage
 
+### Grant every tool of an integration
+
 ```terraform
-# The Notion entry of the workspace's catalog: its tools, by name.
 data "hodor_integration" "notion" {
-  slug = "notion"
+  id = "int_k3x9q2m1abCD"
 }
 
-# Without a key it is installed but cannot call Notion: give it one with
-# api_key_wo, as hodor_connector's example does.
 resource "hodor_connector" "notion" {
   integration = data.hodor_integration.notion.id
-  scope       = "shared"
+  scope       = "personal"
   name        = "Notion"
 }
 
@@ -33,50 +38,73 @@ resource "hodor_contract" "support" {
   name = "Support"
 }
 
-# In force once applied while the contract is on: the contract's latest
-# version is the one in force. A version is immutable: changing any of this
-# creates a new version, in force at once while the contract is on.
 resource "hodor_contract_version" "support" {
   contract_id = hodor_contract.support.id
 
   permission_sets = [
     {
       connector_id = hodor_connector.notion.id
-      # Every Notion tool, each named in the plan; list names to grant fewer.
-      tools = data.hodor_integration.notion.tools
+      tools        = data.hodor_integration.notion.tools
     },
   ]
   group_ids = [hodor_group.support.id]
 }
 ```
 
-## Limitations
+### Grant a subset of tools
 
-- The contract's latest version is the one in force while the contract is on (`hodor_contract`'s `enabled`): a version is in force once applied. A version created while the contract is off is stored, and goes in force when the contract is switched on. A contract with no version grants nothing. Declare one `hodor_contract_version` per contract: two would fight for the latest.
-- A version is never edited: any change plans a replacement. Terraform removes the old version from the state, then creates the new one, which is in force at once while the contract is on; the old one stays in force until then.
-- Roll back by restoring the older configuration and applying: Hodor creates a new version with it, under a new number, in force at once while the contract is on, or once it is switched on. Importing an older version puts nothing in force.
-- Destroying a version only removes it from the state. Hodor keeps every version of a contract until the contract is deleted.
-- A tool is named as its connector's integration lists it, and resolved to that tool when the version is created. A tool renamed upstream later reads under its new name, which Terraform plans as a new version.
-- A permission set lists its tools: there is no "all tools", so a tool the connector gains later is not enabled until a new version lists it.
-- `code_mode = true` needs Code Mode on for the workspace: without it the API answers `403 feature-disabled`.
-- Workspace policies are not in the provider yet: they come with a later release. A version keeps the policies its contract's latest version attaches, as set in the Hodor app.
+```terraform
+data "hodor_integration" "linear" {
+  id = "int_7RfT2nW8yHcJ"
+}
+
+resource "hodor_connector" "linear" {
+  integration = data.hodor_integration.linear.id
+  scope       = "personal"
+  name        = "Linear"
+}
+
+resource "hodor_group" "support" {
+  name = "Support"
+}
+
+resource "hodor_contract" "support" {
+  name = "Support"
+}
+
+resource "hodor_contract_version" "support" {
+  contract_id = hodor_contract.support.id
+
+  permission_sets = [
+    {
+      connector_id = hodor_connector.linear.id
+      # Linear's read tools only.
+      tools = [
+        for name in data.hodor_integration.linear.tools : name
+        if strcontains(name, "__get_") || strcontains(name, "__list_")
+      ]
+    },
+  ]
+  group_ids = [hodor_group.support.id]
+}
+```
 
 <!-- schema generated by tfplugindocs -->
 ## Schema
 
 ### Required
 
-- `contract_id` (String) The contract's id, `ctr_...`, e.g. `hodor_contract.x.id`. Changing it creates a new version.
+- `contract_id` (String) The ID of the contract, such as `hodor_contract.x.id`. Changing it creates a new version.
 
 ### Optional
 
-- `code_mode` (Boolean) Whether the version's agents get Code Mode (search and execute) instead of its tool list. Turning it on needs Code Mode on for the workspace. Defaults to `false`. Changing it creates a new version.
-- `group_ids` (Set of String) The groups the version serves, `grp_...`, e.g. `hodor_group.x.id`. Left out, none. Changing it creates a new version.
-- `permission_sets` (Attributes Set) What the version opens on each connector, one permission set per connector, in any order. Each can be written in place or taken from `data.hodor_permission_set.x.value`. Left out, none: the version grants no tool. Changing it creates a new version. (see [below for nested schema](#nestedatt--permission_sets))
+- `code_mode` (Boolean) Whether the version's agents get Code Mode (search and execute) instead of its tool list, `false` by default. Changing it creates a new version.
+- `group_ids` (Set of String) The IDs of the groups the version serves, such as `hodor_group.x.id`, none by default. Changing it creates a new version.
+- `permission_sets` (Attributes Set) The tools the version grants, one permission set per connector, written here or taken from `data.hodor_permission_set.x.value`, none by default. Changing it creates a new version. (see [below for nested schema](#nestedatt--permission_sets))
 
 ### Read-Only
 
-- `id` (String) The version's id, `ctv_...`.
+- `id` (String) The version's ID.
 - `number` (Number) The version's number in its contract: 1, 2, 3...
 
 <a id="nestedatt--permission_sets"></a>
@@ -84,14 +112,12 @@ resource "hodor_contract_version" "support" {
 
 Optional:
 
-- `connector_id` (String) Required. The connector the permission set opens, `con_...`, e.g. `hodor_connector.x.id`.
-- `tools` (Set of String) Required. The names of the connector's tools the permission set enables, as its integration lists them; at least one. A tool the connector gains later is not enabled: there is no "all tools".
+- `connector_id` (String) Required. The ID of the connector, such as `hodor_connector.x.id`.
+- `tools` (Set of String) Required. The names of the connector's tools to grant, at least one, as its integration lists them; a tool the connector gains later is not granted.
 
 ## Import
 
-A version is imported by its contract's id and its id, joined by `/`: `<contract id>/<version id>`, each its prefix (`ctr_`, `ctv_`) followed by 12 letters and digits, as Hodor answered them. The latest version's id is `GET /v2/workspaces/{workspace_id}/contracts/{contract_id}/versions/current`'s `id`.
-
-In Terraform 1.5 and later, with an [`import` block](https://developer.hashicorp.com/terraform/language/import):
+In Terraform 1.5 and later, use an [`import` block](https://developer.hashicorp.com/terraform/language/import) to import a contract version using the contract ID and the version ID, separated by `/`. For example:
 
 ```terraform
 import {
@@ -100,7 +126,7 @@ import {
 }
 ```
 
-Or with the [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import):
+Using [`terraform import`](https://developer.hashicorp.com/terraform/cli/commands/import), import a contract version using the contract ID and the version ID, separated by `/`. For example:
 
 ```shell
 terraform import hodor_contract_version.support ctr_Vb3nX7pQ2kLm/ctv_9TzR4wYc1HsE

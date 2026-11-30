@@ -128,7 +128,7 @@ func TestTheWorkspaceDataSourceNamesAWorkspaceThatIsNotTheKeys(t *testing.T) {
 	}
 }
 
-// --- Acceptance tests (plan 38 D11) ----------------------------------------
+// --- Acceptance tests ------------------------------------------------------
 
 func TestAccWorkspaceDataSourceReadsTheKeysWorkspace(t *testing.T) {
 	ws := newAccWorkspace(t)

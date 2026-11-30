@@ -1,13 +1,13 @@
 package provider
 
-// hodor_group: a group of the workspace's members, without its members
-// (HOD-2770). Each member is a hodor_group_membership of its own, bound one by
+// hodor_group: a group of the workspace's members, without its members.
+// Each member is a hodor_group_membership of its own, bound one by
 // one, so a group bootstrapped here keeps the members the app or another
 // configuration put in it.
 //
 // `POST .../groups` creates it, `PATCH .../groups/{id}` (a merge patch)
 // changes what the plan changes, and `DELETE` removes it from every contract
-// first (public-api-workspace-resources/decisions.md#DEC-13). The API stores
+// first. The API stores
 // the name as sent and answers an empty description as none.
 
 import (
@@ -54,23 +54,20 @@ func (r *groupResource) Metadata(_ context.Context, req resource.MetadataRequest
 
 func (r *groupResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "A group of the workspace's members, which contracts serve. Its members are " +
-			"`hodor_group_membership` resources, one per member: this resource neither lists nor manages them, " +
-			"but destroying the group removes its memberships with it. Import it by its id, `grp_...`.",
+		MarkdownDescription: "Manages a group, a named set of workspace members that a contract grants tools to.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				MarkdownDescription: "The group's id, `grp_...`.",
+				MarkdownDescription: "The group's ID.",
 				Computed:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"name": schema.StringAttribute{
 				MarkdownDescription: "The group's name, 1 to 512 characters, not only spaces, unique in the workspace " +
-					"without regard to case. Changing it renames the group in place; a group the directory sync " +
-					"owns refuses a rename.",
+					"regardless of case. Changing it renames the group in place.",
 				Required: true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: "What the group is for, at most 2000 characters. Left out or empty, none. Changed in place.",
+				MarkdownDescription: "What the group is for, at most 2000 characters. Changed in place.",
 				Optional:            true,
 			},
 		},

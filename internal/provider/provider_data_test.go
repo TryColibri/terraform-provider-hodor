@@ -14,7 +14,7 @@ func TestIsPublicID(t *testing.T) {
 	for id, want := range map[string]bool{
 		"grp_8fK2mQ9xLr4T":      true,
 		"grp_000000000000":      true,
-		"grp_42":                false, // the integer ids before plan 39
+		"grp_42":                false, // the former integer ids
 		"grp_8fK2mQ9xLr4":       false,
 		"grp_8fK2mQ9xLr4T0":     false,
 		"grp_8fK2mQ9x-r4T":      false,

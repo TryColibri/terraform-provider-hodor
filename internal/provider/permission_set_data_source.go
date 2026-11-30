@@ -1,7 +1,7 @@
 package provider
 
 // data "hodor_permission_set": a permission set built in the configuration,
-// with no request to the API (plan 38 D11): its `value` is one element of
+// with no request to the API: its `value` is one element of
 // hodor_contract_version's permission_sets, of the same object type, so a
 // configuration can name permission sets apart (one per team, one per
 // connector) and list them on a version.
@@ -36,9 +36,7 @@ func (d *permissionSetDataSource) Metadata(_ context.Context, req datasource.Met
 
 func (d *permissionSetDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "A permission set, what a contract version opens on one connector, built in the " +
-			"configuration: it makes no request to Hodor. Its `value` is one element of a " +
-			"`hodor_contract_version`'s `permission_sets`.",
+		MarkdownDescription: "Builds a permission set, the tools a contract version grants on one connector, without a request to Hodor.",
 		Attributes: map[string]schema.Attribute{
 			"connector_id": schema.StringAttribute{
 				MarkdownDescription: permissionSetConnectorDescription,
@@ -51,7 +49,7 @@ func (d *permissionSetDataSource) Schema(_ context.Context, _ datasource.SchemaR
 				Required:            true,
 			},
 			"value": schema.ObjectAttribute{
-				MarkdownDescription: "The permission set, `connector_id` and `tools`, for a `hodor_contract_version`'s `permission_sets`.",
+				MarkdownDescription: "The permission set, one element of a `hodor_contract_version`'s `permission_sets`.",
 				AttributeTypes:      permissionSetAttrTypes,
 				Computed:            true,
 			},

@@ -1,6 +1,6 @@
 ---
 page_title: "{{.Name}} {{.Type}} - {{.RenderedProviderName}}"
-subcategory: ""
+subcategory: "Connectors"
 description: |-
 {{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
 ---
@@ -9,26 +9,30 @@ description: |-
 
 {{ .Description | trimspace }}
 
+~> **Note:** Hodor never returns a connector's API key. Terraform sends `api_key_wo` on create and whenever `api_key_wo_version` changes, after an import included. Removing both arguments leaves the key in Hodor. To rotate the key, see [Rotating a connector's API key](https://registry.terraform.io/providers/trycolibri/hodor/latest/docs/guides/rotating-connector-api-key).
+
+~> **Note:** Changing `integration` or `scope` replaces the connector, and Terraform deletes it first. For an integration the workspace added itself, deleting its only connector removes the integration, and the create then fails. Add the new connector under another name before you remove the old one.
+
+~> **Note:** Destroying a connector removes every connection to it and removes it from every contract.
+
 ## Example Usage
+
+### Shared connector with an API key
 
 {{ tffile .ExampleFile }}
 
-## Limitations
+### Personal connector
 
-- Replacing the only connector of an integration the workspace made itself (a custom MCP or OpenAPI connector) fails: Terraform deletes the connector first, which removes the integration with it, and the create then finds no integration. Keep another connector of that integration while changing `integration` or `scope`, or add the new connector under another name before removing the old one.
-- Hodor does not say whether a connector holds a key. A key removed in the app stays removed until `api_key_wo_version` changes; removing `api_key_wo` and `api_key_wo_version` from the configuration leaves the key in place.
-- A new integration is added to the workspace's catalog in the Hodor app, and a personal or OAuth connector is connected there.
+{{ tffile "examples/resources/hodor_connector/personal-connector/main.tf" }}
 
 {{ .SchemaMarkdown | trimspace }}
 
 ## Import
 
-A connector is imported by its id, `con_` followed by 12 letters and digits, as Hodor answered it when the connector was created: the `id` of the `hodor_connector` in another state, for example. The Hodor app does not show it yet. The API key is never read back: set `api_key_wo` and a new `api_key_wo_version` to send it again.
-
-In Terraform 1.5 and later, with an [`import` block](https://developer.hashicorp.com/terraform/language/import):
+In Terraform 1.5 and later, use an [`import` block](https://developer.hashicorp.com/terraform/language/import) to import a connector using its ID. For example:
 
 {{ tffile .ImportIDConfigFile }}
 
-Or with the [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import):
+Using [`terraform import`](https://developer.hashicorp.com/terraform/cli/commands/import), import a connector using its ID. For example:
 
 {{ codefile "shell" .ImportFile }}

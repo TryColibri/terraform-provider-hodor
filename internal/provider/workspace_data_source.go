@@ -1,12 +1,11 @@
 package provider
 
 // data "hodor_workspace": the workspace the provider manages, the one its
-// `workspace_id` names (plan 38 D10, D11), read from
+// `workspace_id` names, read from
 // `GET /v2/workspaces/{workspace_id}`. It takes no argument: every path of the
 // public API starts with the key's workspace, so there is no other workspace
-// to read. That route answers 404 for a workspace that is not the key's
-// (plan 38 D3), so a 404 here is the mismatch itself
-// (public-api-canonical-shape/decisions.md#DEC-17).
+// to read. That route answers 404 for a workspace that is not the key's, so a
+// 404 here is the mismatch itself.
 
 import (
 	"context"
@@ -42,16 +41,14 @@ func (d *workspaceDataSource) Metadata(_ context.Context, req datasource.Metadat
 
 func (d *workspaceDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "The workspace the provider manages: the one its `workspace_id` names, which the API key " +
-			"must belong to. It takes no argument. A workspace that is not the key's fails the read with an " +
-			"error naming it.",
+		MarkdownDescription: "Reads the workspace the provider is configured for.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				MarkdownDescription: "The workspace's id, `ws_...`: the provider's `workspace_id`.",
+				MarkdownDescription: "The workspace's ID, the provider's `workspace_id`.",
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: "The workspace's name, as its admins set it in the Hodor app.",
+				MarkdownDescription: "The workspace's name in the Hodor app.",
 				Computed:            true,
 			},
 		},

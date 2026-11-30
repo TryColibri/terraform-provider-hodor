@@ -1,14 +1,13 @@
 package provider
 
 // hodor_contract_version: one version of a contract, its complete
-// configuration (plan 38 D5, D11): the tools it opens on each connector, the
-// groups it serves and Code Mode. Workspace policies are left out of the
-// public API, and so of the provider, until their flag goes (INT-9 of plan
-// 34): a version keeps those the contract's latest version attaches in the
-// app.
+// configuration: the tools it opens on each connector, the groups it serves
+// and Code Mode. Workspace policies are not in the public API, and so not in
+// the provider: a version keeps those the contract's latest version attaches
+// in the app.
 //
 // A version is immutable, and the contract's latest is the one in force
-// while the contract is on (plan 39 D3, D4). `POST
+// while the contract is on. `POST
 // .../contracts/{contract_id}/versions` creates it whole and puts it in force
 // at once, or stores it until the contract is switched on; `GET .../versions/{version_id}` reads it;
 // nothing edits or deletes one. So every attribute replaces the version when
@@ -19,8 +18,7 @@ package provider
 //
 // A permission set names its tools as the integration lists them, by name;
 // the API resolves each name to the tool the connector has when the version
-// is created, and reads it back by its latest name
-// (public-api-canonical-shape/decisions.md#DEC-13). The body sends sets as
+// is created, and reads it back by its latest name. The body sends sets as
 // lists, so a Problem part at `["body", "permission_sets", 0, "tools", 1]`
 // is placed on the set element sent at that index (placeVersionError).
 
@@ -93,10 +91,9 @@ var permissionSetType = types.ObjectType{AttrTypes: permissionSetAttrTypes}
 
 // Descriptions shared by the resource and data "hodor_permission_set".
 const (
-	permissionSetConnectorDescription = "The connector the permission set opens, `con_...`, e.g. `hodor_connector.x.id`."
-	permissionSetToolsDescription     = "The names of the connector's tools the permission set enables, as its " +
-		"integration lists them; at least one. A tool the connector gains later is not enabled: there is no " +
-		"\"all tools\"."
+	permissionSetConnectorDescription = "The ID of the connector, such as `hodor_connector.x.id`."
+	permissionSetToolsDescription     = "The names of the connector's tools to grant, at least one, as its integration " +
+		"lists them; a tool the connector gains later is not granted."
 )
 
 func (r *contractVersionResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -106,23 +103,16 @@ func (r *contractVersionResource) Metadata(_ context.Context, req resource.Metad
 func (r *contractVersionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	emptyStrings := types.SetValueMust(types.StringType, []attr.Value{})
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "One version of a contract: its complete configuration, the tools it opens on each " +
-			"connector, the groups it serves and Code Mode. A version is immutable: " +
-			"changing any attribute creates a new version in place of this one, and destroying it only removes " +
-			"it from the state, since Hodor keeps every version. The contract's latest version is the one in " +
-			"force while the contract is on: creating a version puts it in force at once, or, while the contract " +
-			"is off (`hodor_contract`'s `enabled`), stores it until the contract is switched on. Declare one per " +
-			"contract. To roll back, " +
-			"restore the older configuration and apply: a new version, under a new number. Import it by its " +
-			"contract's id and its id, `ctr_.../ctv_...`; importing a version puts nothing in force.",
+		MarkdownDescription: "Manages a version of a contract. It sets the tools the contract grants on each connector, " +
+			"the groups whose members get them, and Code Mode.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				MarkdownDescription: "The version's id, `ctv_...`.",
+				MarkdownDescription: "The version's ID.",
 				Computed:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"contract_id": schema.StringAttribute{
-				MarkdownDescription: "The contract's id, `ctr_...`, e.g. `hodor_contract.x.id`. Changing it creates a new version.",
+				MarkdownDescription: "The ID of the contract, such as `hodor_contract.x.id`. Changing it creates a new version.",
 				Required:            true,
 				Validators:          []validator.String{contractIDValidator},
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
@@ -133,9 +123,8 @@ func (r *contractVersionResource) Schema(_ context.Context, _ resource.SchemaReq
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"permission_sets": schema.SetNestedAttribute{
-				MarkdownDescription: "What the version opens on each connector, one permission set per connector, in any " +
-					"order. Each can be written in place or taken from `data.hodor_permission_set.x.value`. Left " +
-					"out, none: the version grants no tool. Changing it creates a new version.",
+				MarkdownDescription: "The tools the version grants, one permission set per connector, written here or " +
+					"taken from `data.hodor_permission_set.x.value`, none by default. Changing it creates a new version.",
 				Optional: true,
 				Computed: true,
 				Default:  setdefault.StaticValue(types.SetValueMust(permissionSetType, []attr.Value{})),
@@ -158,8 +147,8 @@ func (r *contractVersionResource) Schema(_ context.Context, _ resource.SchemaReq
 				PlanModifiers: []planmodifier.Set{setplanmodifier.RequiresReplace()},
 			},
 			"group_ids": schema.SetAttribute{
-				MarkdownDescription: "The groups the version serves, `grp_...`, e.g. `hodor_group.x.id`. Left out, " +
-					"none. Changing it creates a new version.",
+				MarkdownDescription: "The IDs of the groups the version serves, such as `hodor_group.x.id`, none by " +
+					"default. Changing it creates a new version.",
 				ElementType:   types.StringType,
 				Optional:      true,
 				Computed:      true,
@@ -169,8 +158,7 @@ func (r *contractVersionResource) Schema(_ context.Context, _ resource.SchemaReq
 			},
 			"code_mode": schema.BoolAttribute{
 				MarkdownDescription: "Whether the version's agents get Code Mode (search and execute) instead of its tool " +
-					"list. Turning it on needs Code Mode on for the workspace. Defaults to `false`. Changing it " +
-					"creates a new version.",
+					"list, `false` by default. Changing it creates a new version.",
 				Optional:      true,
 				Computed:      true,
 				Default:       booldefault.StaticBool(false),

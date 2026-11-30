@@ -28,7 +28,7 @@ import (
 )
 
 // regenerate is what a stale docs/ asks for.
-const regenerate = "run `go generate ./...` in apps/terraform-provider and commit docs/"
+const regenerate = "run `go generate ./...` in the provider's folder and commit docs/"
 
 func needTerraform(t *testing.T) string {
 	t.Helper()
@@ -207,11 +207,11 @@ func TestEveryImportExampleIsAnIDTheResourceTakes(t *testing.T) {
 }
 
 // TestEveryAttributeIsDescribed holds the schema the provider serves to the
-// Registry docs an agent writes a configuration from (plan 38 D12): the
+// Registry docs an agent writes a configuration from: the
 // provider, every resource and data source, and every attribute of them,
-// nested ones included, carry a Markdown description. An argument of a
-// resource also says what a change of it does: made in place, a replacement,
-// or a new version.
+// nested ones included, carry a Markdown description of at most
+// maxDescription characters. An argument of a resource also says what a
+// change of it does: made in place, a replacement, or a new version.
 func TestEveryAttributeIsDescribed(t *testing.T) {
 	ctx := context.Background()
 	server, err := providerserver.NewProtocol6WithError(provider.New("docs")())()
@@ -234,6 +234,10 @@ func TestEveryAttributeIsDescribed(t *testing.T) {
 	}
 }
 
+// maxDescription is the longest a description may be: one or two sentences
+// in reference style. A longer one is narration, which belongs in a guide.
+const maxDescription = 300
+
 // whatAChangeDoes are the words a resource's argument says a change of it
 // with.
 var whatAChangeDoes = []string{"in place", "replaces", "new version"}
@@ -247,6 +251,9 @@ func checkDescribed(t *testing.T, name string, s *tfprotov6.Schema, resource boo
 	if strings.TrimSpace(s.Block.Description) == "" || s.Block.DescriptionKind != tfprotov6.StringKindMarkdown {
 		t.Errorf("%s has no MarkdownDescription", name)
 	}
+	if n := len([]rune(s.Block.Description)); n > maxDescription {
+		t.Errorf("%s: its description is %d characters, more than %d", name, n, maxDescription)
+	}
 	var walk func(path string, attrs []*tfprotov6.SchemaAttribute, top bool)
 	walk = func(path string, attrs []*tfprotov6.SchemaAttribute, top bool) {
 		for _, a := range attrs {
@@ -254,6 +261,9 @@ func checkDescribed(t *testing.T, name string, s *tfprotov6.Schema, resource boo
 			if strings.TrimSpace(a.Description) == "" || a.DescriptionKind != tfprotov6.StringKindMarkdown {
 				t.Errorf("%s: %s has no MarkdownDescription", name, at)
 				continue
+			}
+			if n := len([]rune(a.Description)); n > maxDescription {
+				t.Errorf("%s: %s: its description is %d characters, more than %d", name, at, n, maxDescription)
 			}
 			argument := a.Required || a.Optional
 			if resource && top && argument && !slices.ContainsFunc(whatAChangeDoes, func(w string) bool {

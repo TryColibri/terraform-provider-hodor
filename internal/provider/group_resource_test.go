@@ -120,7 +120,7 @@ func TestImportTakesAGroupIDOnly(t *testing.T) {
 	}
 }
 
-// --- Acceptance tests (DEC-4) ----------------------------------------------
+// --- Acceptance tests ------------------------------------------------------
 
 // groupDestroyed checks that every group of the state is gone from the API.
 func groupDestroyed(t *testing.T, ws *accWorkspace) func(*terraform.State) error {

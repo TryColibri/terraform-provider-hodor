@@ -12,9 +12,9 @@ import (
 	"time"
 )
 
-// RetryPolicy says how a 429 is retried. The public API has no rate limit
-// yet, but a client treats a 429 as "wait for Retry-After, then retry"
-// (9-public-api.md, "Rate limits").
+// RetryPolicy says how a 429 is retried: wait for Retry-After, or Backoff
+// doubled on each retry when Retry-After is absent or unusable, then send the
+// request again.
 type RetryPolicy struct {
 	// MaxRetries is how many times one request is sent again after a 429.
 	MaxRetries int

@@ -1,17 +1,15 @@
 package provider
 
 // hodor_connector: a connector of the workspace, an integration of its
-// catalog installed in one scope under one name (HOD-2773; `integration`
-// since HOD-2981, plan 38 D8, named by its `int_` id since HOD-3033, plan 39
-// D9).
+// catalog installed in one scope under one name. `integration` names the
+// catalog entry by its id.
 //
 // `POST .../connectors` adds it, `PATCH` renames it in place, `DELETE`
-// removes it with every connection of it and its place in every contract
-// (public-api-workspace-resources/decisions.md#DEC-6). An integration and a
-// scope are what the connector is, so changing either replaces it. Importing
-// a new integration into the catalog stays in the app (plan 34 D7).
+// removes it with every connection of it and its place in every contract. An
+// integration and a scope are what the connector is, so changing either
+// replaces it. Importing a new integration into the catalog stays in the app.
 //
-// The API key of a shared connector is write-only (plan 34 D9):
+// The API key of a shared connector is write-only:
 // `api_key_wo` is a Terraform 1.11 write-only attribute, read from the
 // configuration only when it is sent, never planned, stored or logged, and
 // sent with `PUT .../connectors/{id}/api-key` on create and whenever
@@ -75,52 +73,42 @@ func (r *connectorResource) Metadata(_ context.Context, req resource.MetadataReq
 
 func (r *connectorResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "A connector of the workspace: an integration its catalog already holds, installed in one " +
-			"scope under one name, which contracts grant tools of. Removing it removes every connection of it and " +
-			"its place in every contract. A new integration is added to the catalog in the app, and an OAuth " +
-			"connector is connected there. Import it by its id, `con_...`.",
+		MarkdownDescription: "Installs an integration of the workspace's catalog as a connector, whose tools agents call with one account " +
+			"shared by the workspace or with each member's own.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				MarkdownDescription: "The connector's id, `con_...`.",
+				MarkdownDescription: "The connector's ID.",
 				Computed:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"integration": schema.StringAttribute{
-				MarkdownDescription: "The id of the integration the connector installs, `int_...`, from the workspace's " +
-					"catalog: `data.hodor_integration.x.id`. Changing it replaces the connector.",
-				Required:      true,
-				Validators:    []validator.String{integrationIDValidator},
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				MarkdownDescription: "The ID of the integration to install, such as `data.hodor_integration.x.id`. Changing it replaces the connector.",
+				Required:            true,
+				Validators:          []validator.String{integrationIDValidator},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"scope": schema.StringAttribute{
-				MarkdownDescription: "Whose connection it holds: `shared`, one connection the whole workspace shares, " +
-					"or `personal`, each member's own, made in the app. Changing it replaces the connector.",
+				MarkdownDescription: "Who connects it: `shared`, one connection for the whole workspace, or `personal`, " +
+					"one connection per member, made in the Hodor app. Changing it replaces the connector.",
 				Required:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: "The connector's name in the workspace, unique there: letters and digits, with single " +
-					"`_` between them, 32 characters at most. Its tools are named after it, so an integration with long tool " +
-					"names allows fewer: the API's error says how many. Changing it renames the connector in place.",
+				MarkdownDescription: "The connector's name, unique in the workspace and part of its tools' names: letters and " +
+					"digits joined by single `_`, at most 32 characters. Changing it renames the connector in place.",
 				Required: true,
 			},
 			"api_key_wo": schema.StringAttribute{
-				MarkdownDescription: "The API key a shared connector calls its provider with, as the provider issued " +
-					"it; `user:password` for one that signs in with basic auth. Write-only (Terraform 1.11 or " +
-					"later): never stored in the state nor shown in a plan. It is sent when the connector is " +
-					"created and whenever `api_key_wo_version` changes, checked with the provider first when the " +
-					"provider has a check. Only a shared connector of a provider that takes a key has one: a " +
-					"personal or an OAuth connector is connected in the app. Removing it with its version leaves " +
-					"the connector's key as it is. Set and removed together with `api_key_wo_version`: one without the " +
-					"other fails validation. Changing it alone sends nothing; it never replaces the connector.",
+				MarkdownDescription: "The API key of a shared connector, or `user:password` for basic auth: a " +
+					"[write-only argument](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments). It is sent on create and " +
+					"whenever `api_key_wo_version` changes; changing it alone never replaces the connector.",
 				Optional:  true,
 				Sensitive: true,
 				WriteOnly: true,
 			},
 			"api_key_wo_version": schema.Int64Attribute{
-				MarkdownDescription: "Set and removed together with `api_key_wo`: one without the other fails validation. Change it " +
-					"to send `api_key_wo` again, e.g. after rotating " +
-					"the key. Any change counts, up or down, and is made in place: it never replaces the connector.",
+				MarkdownDescription: "The version of `api_key_wo`, set with it: change it, up or down, to send `api_key_wo` " +
+					"again, such as after rotating the key. Changed in place.",
 				Optional: true,
 			},
 		},

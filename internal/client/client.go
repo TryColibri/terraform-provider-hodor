@@ -28,7 +28,7 @@ const KeyPrefix = "hod_ws_"
 const WorkspacePrefix = "ws_"
 
 // workspaceID is the pattern the spec gives a workspace id: `ws_` and 12
-// letters and digits, case-sensitive (plan 39 D6).
+// letters and digits, case-sensitive.
 var workspaceID = regexp.MustCompile(`^ws_[0-9A-Za-z]{12}$`)
 
 // Config is what the provider block resolves to.

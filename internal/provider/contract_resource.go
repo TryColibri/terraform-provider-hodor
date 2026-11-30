@@ -1,17 +1,17 @@
 package provider
 
-// hodor_contract: a contract of the workspace, its identity only (plan 38 D5):
-// its name, its description, whether its members may ask for more access,
-// and whether it is on (`enabled`, plan 39 D4). What a contract grants is its
-// latest version (hodor_contract_version), in force once created while the
-// contract is on: there is no pointer to it (plan 39 D3).
+// hodor_contract: a contract of the workspace, its identity only: its name,
+// its description, whether its members may ask for more access, and whether it
+// is on (`enabled`). What a contract grants is its latest version
+// (hodor_contract_version), in force once created while the contract is on:
+// there is no pointer to it.
 //
 // `POST .../contracts` creates the contract, granting nothing until a version
 // of it is created; `PATCH .../contracts/{id}` (a merge patch) changes what
 // the plan changes, and neither creates a version. `enabled = false` takes the
 // latest version out of force, its agents kept and blocked (the app's
-// unpublish); `true` puts it back in force, or is a 409 naming a connector or
-// a policy the version names and the workspace no longer has, with nothing of
+// unpublish); `true` puts it back in force, or is a 409 for a connector (named)
+// or a policy (unnamed) the version names and the workspace no longer has, with nothing of
 // the patch written;
 // `DELETE` removes the contract with its versions and its agents. A field sent as the contract
 // reads it writes nothing, so the default `access_requests_enabled` sent to a
@@ -65,44 +65,34 @@ func (r *contractResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (r *contractResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "A contract of the workspace: its name, its description, whether its members may ask for " +
-			"more access, and whether it is on. What a contract grants (its groups, permission sets and " +
-			"Code Mode) is one of its versions, `hodor_contract_version`: the latest is the one in force while the " +
-			"contract is on. A version also carries forward the workspace policies its contract's latest version " +
-			"attaches: those are managed in the Hodor app, not by this provider. A contract this resource creates grants " +
-			"nothing until a version of it is created. Deleting " +
-			"it deletes its versions and its agents. Import it by its id, `ctr_...`.",
+		MarkdownDescription: "Manages a contract, which grants the members of its groups, through their AI agents, tools of the workspace's " +
+			"connectors. This resource holds its name, description, access requests and whether it is enabled; what it " +
+			"grants is its current version, a `hodor_contract_version`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				MarkdownDescription: "The contract's id, `ctr_...`.",
+				MarkdownDescription: "The contract's ID.",
 				Computed:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: "The contract's name, as its members see it, 1 to 255 characters. Changing it renames the " +
-					"contract in place, at once, whatever version is in force.",
+				MarkdownDescription: "The contract's name as its members see it, 1 to 255 characters. Changing it renames " +
+					"the contract in place.",
 				Required: true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: "What the contract is for, at most 10000 characters. Left out or empty, none. Changed in " +
-					"place, at once.",
-				Optional: true,
+				MarkdownDescription: "What the contract is for, at most 10000 characters. Changed in place.",
+				Optional:            true,
 			},
 			"access_requests_enabled": schema.BoolAttribute{
-				MarkdownDescription: "Whether the contract's members may ask for more access from their AI client or the " +
-					"app. Defaults to `true`. It is the contract's, not a version's: a change is made in place and " +
-					"applies at once. Creating a contract with `false`, or changing it, needs access requests on " +
-					"for the workspace.",
+				MarkdownDescription: "Whether the contract's members may request more access from their AI client or the " +
+					"Hodor app, `true` by default. Changed in place.",
 				Optional: true,
 				Computed: true,
 				Default:  booldefault.StaticBool(true),
 			},
 			"enabled": schema.BoolAttribute{
-				MarkdownDescription: "Whether the contract is on. Defaults to `true`. Changed in place, at once: `false` " +
-					"takes the latest version out of force, its agents kept but blocked, and a version created meanwhile " +
-					"is stored without going in force; `true` puts the latest version back in force, and fails with " +
-					"`409` when that version names a connector or a policy the workspace no longer has. A contract with " +
-					"no version grants nothing either way.",
+				MarkdownDescription: "Whether the contract is enabled, `true` by default. Changed in place: `false` blocks " +
+					"the contract's agents and stops applying its current version, `true` applies it again.",
 				Optional: true,
 				Computed: true,
 				Default:  booldefault.StaticBool(true),

@@ -4,11 +4,8 @@ package provider
 // exactly one of its id, its slug or its name. By id it is read from
 // `GET /v2/workspaces/{workspace_id}/integrations/{integration_id}`; by slug
 // or name it is found in `GET .../integrations` first, then read by the id
-// the list answers (plan 38 D4, D8, D11, plan 39 D9, D10;
-// public-api-canonical-shape/decisions.md#DEC-6,
-// public-api-public-ids-and-review-follow-ups/decisions.md#DEC-14). Its `id`
-// is what a hodor_connector's `integration` names. Its `tools` are
-// the names a permission set takes (decisions.md#DEC-13), of the same type as
+// the list answers. Its `id` is what a hodor_connector's `integration` names.
+// Its `tools` are the names a permission set takes, of the same type as
 // hodor_contract_version's `permission_sets[*].tools` and
 // data "hodor_permission_set"'s `tools`, so `tools =
 // data.hodor_integration.x.tools` lists every tool in the plan, by name: a tool
@@ -66,34 +63,25 @@ func (d *integrationDataSource) Metadata(_ context.Context, req datasource.Metad
 
 func (d *integrationDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "An integration of the workspace's catalog, a global one or one private to the " +
-			"workspace, found by exactly one of `id`, `slug` or `name`. A `hodor_connector` installs it in the " +
-			"workspace by its `id`. Its `tools` are " +
-			"what a contract version's permission set names, so `tools = data.hodor_integration.x.tools` " +
-			"lists every tool in the plan; a tool the catalog gains later shows in the next plan as a new " +
-			"version, and is granted only once that version is in force.",
+		MarkdownDescription: "Reads an integration of the workspace's catalog, a service such as Notion and the tools it offers, by " +
+			"its `id`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				MarkdownDescription: "The integration's id, `int_` followed by 12 letters and digits, e.g. " +
-					"`int_k3x9q2m1abCD`: what a `hodor_connector`'s `integration` names. Set it to read that " +
-					"integration, matched as written, case included; otherwise it is the id of the one found by " +
-					"`slug` or `name`. An id the workspace's catalog does not show fails the read.",
+				MarkdownDescription: "The integration's ID, which a `hodor_connector`'s `integration` takes. Set it to read " +
+					"that integration; otherwise it is the ID of the one found by `slug` or `name`.",
 				Optional:   true,
 				Computed:   true,
 				Validators: []validator.String{integrationIDValidator},
 			},
 			"slug": schema.StringAttribute{
-				MarkdownDescription: "The integration's slug in the catalog, e.g. `notion`, the prefix of its tools' " +
-					"names. Set it to find the integration by slug, matched without regard to case and kept as " +
-					"written; otherwise it is the catalog's. A slug the workspace's catalog does not show fails the read.",
+				MarkdownDescription: "The integration's slug, such as `notion`, the prefix of its tools' names. Set it to " +
+					"find the integration by slug, regardless of case.",
 				Optional: true,
 				Computed: true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: "The integration's name, as the catalog shows it, e.g. `Notion`. Set it to find " +
-					"the integration by name, matched without regard to case and kept as written; otherwise it is " +
-					"the catalog's. A name no integration has, or that two have, fails the read: name it by `id` " +
-					"or `slug` instead.",
+				MarkdownDescription: "The integration's name as the catalog shows it, such as `Notion`. Set it to find the " +
+					"integration by name, regardless of case; a name two integrations share fails the read.",
 				Optional: true,
 				Computed: true,
 			},
@@ -102,26 +90,23 @@ func (d *integrationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 				Computed:            true,
 			},
 			"kind": schema.StringAttribute{
-				MarkdownDescription: "How Hodor reaches it: `mcp`, an MCP server, or `api_wrapper`, an HTTP API Hodor " +
-					"serves as tools.",
+				MarkdownDescription: "The integration's kind: `mcp`, an MCP server, or `api_wrapper`, an HTTP API served " +
+					"as tools.",
 				Computed: true,
 			},
 			"auth_type": schema.StringAttribute{
-				MarkdownDescription: "How a connector of it signs in to the integration, as the catalog records it, " +
-					"e.g. `oauth`, `api_key` or `none`.",
-				Computed: true,
+				MarkdownDescription: "How a connector of it authenticates, such as `oauth`, `api_key` or `none`.",
+				Computed:            true,
 			},
 			"scopes": schema.SetAttribute{
-				MarkdownDescription: "The scopes a `hodor_connector` of it may take, from `shared` and `personal`.",
+				MarkdownDescription: "The scopes a `hodor_connector` of it accepts: `shared`, `personal` or both.",
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"tools": schema.SetAttribute{
-				MarkdownDescription: "The names of its tools in the catalog, the names a permission set's `tools` " +
-					"takes (`hodor_contract_version`, `hodor_permission_set`). They are the tools every " +
-					"connector of it starts from, before a connection brings its own.",
-				ElementType: types.StringType,
-				Computed:    true,
+				MarkdownDescription: "The names of its tools, as a permission set's `tools` takes them.",
+				ElementType:         types.StringType,
+				Computed:            true,
 			},
 		},
 	}

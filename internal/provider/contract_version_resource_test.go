@@ -54,7 +54,7 @@ func TestTheContractVersionSchemaIsValidAndEveryAttributeReplacesIt(t *testing.T
 	if want := []string{"code_mode", "contract_id", "group_ids", "id", "number", "permission_sets"}; !slices.Equal(names, want) {
 		t.Errorf("attributes %v, want %v", names, want)
 	}
-	// A version is never updated (plan 38 D11): every attribute a
+	// A version is never updated: every attribute a
 	// configuration sets replaces it when its value changes.
 	ctx := context.Background()
 	// A resource that exists: neither its state nor its plan is null.
@@ -289,7 +289,7 @@ func TestAVersionIsCreatedReadInAnyOrderAndOnlyForgottenOnDestroy(t *testing.T) 
 	if err := json.Unmarshal([]byte(strings.TrimPrefix(f.sent[0], "POST /v2/workspaces/ws_000000000001/contracts/ctr_000000000007/versions ")), &body); err != nil {
 		t.Fatalf("the create sent %q: %v", f.sent[0], err)
 	}
-	// Policies are not on the public API (INT-9): the body names none.
+	// Policies are not on the public API: the body names none.
 	if len(*body.PermissionSets) != 2 || len(*body.GroupIds) != 2 || body.CodeMode == nil || *body.CodeMode || strings.Contains(f.sent[0], "policy") {
 		t.Errorf("the create sent %s", f.sent[0])
 	}
@@ -407,7 +407,7 @@ func TestTheVersionConfigurationIsCheckedBeforeAnyRequest(t *testing.T) {
 	}
 }
 
-// --- Acceptance tests (plan 38 D5, D11, plan 39 D3) -------------------------
+// --- Acceptance tests -------------------------------------------------------
 
 // versionsConfig is a contract and a group, then rest: its version and
 // anything else the step needs. rest names the fake connector installFake
@@ -608,14 +608,12 @@ resource "hodor_contract_version" "v1" {
 	})
 }
 
-// A contract switched off and on through Terraform (plan 39 D4): the API
+// A contract switched off and on through Terraform: the API
 // stores what the configuration says, a version created while off is stored
 // as the latest, and switching back on creates no version. The current
 // version route answers the latest whether the contract is on or not, so it
 // checks the numbering only; that a contract switched off grants nothing is
-// the API's to prove, and its system test does
-// (apps/api/tests/integration/test_public_api_contract_enabled_system.py):
-// the public API reads no grants.
+// the API's own tests to prove: the public API reads no grants.
 func TestAccContractSwitchedOffAndOn(t *testing.T) {
 	ws := newAccWorkspace(t)
 	fake := installFake(t, ws)

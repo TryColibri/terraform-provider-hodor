@@ -39,7 +39,7 @@ func clientFrom(data any, diags *diag.Diagnostics) *client.Client {
 
 // publicIDLength is the length of a public id's tail: every resource's id is
 // its prefix (`grp_`, `ctr_`, `con_`...) then twelve letters and digits, the
-// spec's pattern `^grp_[0-9A-Za-z]{12}$` (plan 39 D6). The tail is
+// spec's pattern `^grp_[0-9A-Za-z]{12}$`. The tail is
 // case-sensitive and opaque: it says nothing about the resource.
 const publicIDLength = 12
 

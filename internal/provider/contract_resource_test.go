@@ -295,7 +295,7 @@ func TestTheContractIsCreatedReadUpdatedAndDeletedOnItsFiveFields(t *testing.T) 
 	}
 }
 
-// --- Acceptance tests (DEC-4) ----------------------------------------------
+// --- Acceptance tests ------------------------------------------------------
 
 // contractDestroyed checks that every contract of the state is gone from the API.
 func contractDestroyed(t *testing.T, ws *accWorkspace) func(*terraform.State) error {
@@ -392,8 +392,8 @@ resource "hodor_contract" "c" {
 	})
 }
 
-// A workspace that is not the key's answers 404 on every path (plan 38 D3,
-// D10): a resource is not read as deleted, and the error names the workspace.
+// A workspace that is not the key's answers 404 on every path: a resource is
+// not read as deleted, and the error names the workspace.
 func TestAWorkspaceThatIsNotTheKeysKeepsTheStateAndNamesIt(t *testing.T) {
 	ctx := context.Background()
 	var sent []string

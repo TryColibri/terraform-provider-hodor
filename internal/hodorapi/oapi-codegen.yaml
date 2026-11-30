@@ -1,5 +1,5 @@
 # The client of the public API, generated from public.json, the copy of
-# apps/api/public-api/public.json kept in this folder. CI fails when the copy
+# public API spec kept in this folder. CI fails when the copy
 # differs from the committed spec, or when hodorapi.gen.go differs from what
 # `go generate ./...` writes from it. Never edit either by hand.
 package: hodorapi

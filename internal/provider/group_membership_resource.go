@@ -1,14 +1,14 @@
 package provider
 
 // hodor_group_membership: one member of a group, by the group and the member's
-// email (HOD-2770), named for the link it is, as the API's memberships routes
-// are (plan 39 D1, HOD-3034). A group's members are bound one by one, never as
+// email, named for the link it is, as the API's memberships routes are. A
+// group's members are bound one by one, never as
 // a full list, so a configuration that manages some members leaves the others
 // alone.
 //
 // The membership has no id of its own: `PUT`, `GET` and `DELETE
-// /v2/workspaces/{workspace_id}/groups/{group_id}/memberships/{email}` take it by its key
-// (public-api-workspace-resources/decisions.md#DEC-13). The `PUT` is
+// /v2/workspaces/{workspace_id}/groups/{group_id}/memberships/{email}` take it by its key.
+// The `PUT` is
 // idempotent (201 when it puts the member in, 200 when they already are), and
 // refuses an email no member of the workspace has with a 422 at
 // `["path", "email"]`: a person joins the workspace in the app first. The API
@@ -57,21 +57,17 @@ func (r *groupMembershipResource) Metadata(_ context.Context, req resource.Metad
 
 func (r *groupMembershipResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "One member of a group: a member of the workspace, put in the group by their email. " +
-			"The person must already be a member of the workspace; they join it in the app, never through " +
-			"Terraform. Another member of the group is left as it is. A membership already there when it is " +
-			"created is taken over as it is, its configuration in the app kept. Import it by its group's id " +
-			"and the email, `grp_8fK2mQ9xLr4T/alice@example.com`.",
+		MarkdownDescription: "Adds one member of the workspace to a group, by their email.",
 		Attributes: map[string]schema.Attribute{
 			"group_id": schema.StringAttribute{
-				MarkdownDescription: "The group's id, `grp_...`, e.g. `hodor_group.x.id`. Changing it replaces the membership.",
+				MarkdownDescription: "The ID of the group, such as `hodor_group.x.id`. Changing it replaces the membership.",
 				Required:            true,
 				Validators:          []validator.String{groupIDValidator},
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"email": schema.StringAttribute{
-				MarkdownDescription: "The member's email, matched without regard to case or surrounding spaces. " +
-					"Changing it replaces the membership; a change of case or spacing alone changes nothing in Hodor.",
+				MarkdownDescription: "The member's email, matched regardless of case or surrounding spaces. Changing it " +
+					"replaces the membership; a change of case or spacing alone changes nothing.",
 				Required: true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIf(
 					emailChanged,

@@ -236,7 +236,7 @@ func setStrings(s types.Set) []string {
 	return out
 }
 
-// --- Acceptance tests (plan 38 D11) ----------------------------------------
+// --- Acceptance tests ------------------------------------------------------
 
 // stringsExact checks a set of exactly values.
 func stringsExact(values []string) knownvalue.Check {

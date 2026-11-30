@@ -1,36 +1,28 @@
-# The tools each connector opens, by name, as their integrations list them.
 data "hodor_integration" "notion" {
-  slug = "notion"
+  id = "int_k3x9q2m1abCD"
 }
 
 data "hodor_integration" "linear" {
-  slug = "linear"
+  id = "int_7RfT2nW8yHcJ"
 }
 
-# Without a key it is installed but cannot call Notion: give it one with
-# api_key_wo, as hodor_connector's example does.
 resource "hodor_connector" "notion" {
   integration = data.hodor_integration.notion.id
-  scope       = "shared"
+  scope       = "personal"
   name        = "Notion"
 }
 
 resource "hodor_connector" "linear" {
   integration = data.hodor_integration.linear.id
-  scope       = "shared"
+  scope       = "personal"
   name        = "Linear"
 }
 
-# One permission set per connector, named apart. The data source makes no
-# request: it only builds the value.
 data "hodor_permission_set" "notion" {
   connector_id = hodor_connector.notion.id
   tools        = data.hodor_integration.notion.tools
 }
 
-# Fewer tools than the integration lists: here its reading ones, picked from
-# its own names. A literal list works too, each name as the integration lists
-# it; a name it does not list fails the version's create.
 data "hodor_permission_set" "linear" {
   connector_id = hodor_connector.linear.id
   tools = [
@@ -39,7 +31,6 @@ data "hodor_permission_set" "linear" {
   ]
 }
 
-# The members the contract serves: a version that names no group grants no one.
 resource "hodor_group" "support" {
   name = "Support"
 }

@@ -56,19 +56,19 @@ func (p *hodorProvider) Metadata(_ context.Context, _ provider.MetadataRequest, 
 
 func (p *hodorProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a Hodor workspace's connectors, groups and contracts through the Hodor public API.",
+		MarkdownDescription: "Manages a Hodor workspace's connectors, groups and contracts: which tools its members' AI agents may call.",
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
-				MarkdownDescription: fmt.Sprintf("The public API's base URL, without `/v2`. Defaults to the `%s` environment variable, then `%s`.", EnvEndpoint, client.DefaultEndpoint),
+				MarkdownDescription: fmt.Sprintf("The base URL of the Hodor public API, without `/v2`. Defaults to the `%s` environment variable, then `%s`.", EnvEndpoint, client.DefaultEndpoint),
 				Optional:            true,
 			},
 			"api_key": schema.StringAttribute{
-				MarkdownDescription: fmt.Sprintf("A workspace API key (`%s...`), made by a workspace owner (an admin, in a workspace with no owner) in Settings > API keys. Defaults to the `%s` environment variable.", client.KeyPrefix, EnvAPIKey),
+				MarkdownDescription: fmt.Sprintf("A workspace API key, created in the Hodor app under Settings > API keys. Defaults to the `%s` environment variable.", EnvAPIKey),
 				Optional:            true,
 				Sensitive:           true,
 			},
 			"workspace_id": schema.StringAttribute{
-				MarkdownDescription: fmt.Sprintf("The id of the key's workspace (`%s...`), which every path of the public API starts with. Defaults to the `%s` environment variable.", client.WorkspacePrefix, EnvWorkspaceID),
+				MarkdownDescription: fmt.Sprintf("The ID of the API key's workspace. Defaults to the `%s` environment variable.", EnvWorkspaceID),
 				Optional:            true,
 			},
 		},

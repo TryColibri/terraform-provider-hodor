@@ -184,7 +184,7 @@ func TestARefusedSecretLandsOnItsWriteOnlyAttribute(t *testing.T) {
 func TestImportTakesAConnectorID(t *testing.T) {
 	r := newConnectorResource().(*connectorResource)
 	for _, id := range []string{"skr_3", "con_", "3", "ctr_000000000007/con_000000000003", "con_000000000003 ",
-		// The integer ids before plan 39, and a tail of the wrong length or alphabet.
+		// The former integer ids, and a tail of the wrong length or alphabet.
 		"con_3", "con_00000000003", "con_00000000000-3"} {
 		if resp := importState(t, r, id); !resp.Diagnostics.HasError() {
 			t.Errorf("importing %q: no error", id)
@@ -322,7 +322,7 @@ func TestAnUpdateSendsTheKeyOnlyWhenItsVersionChanges(t *testing.T) {
 	}
 }
 
-// --- Acceptance tests (DEC-4) ----------------------------------------------
+// --- Acceptance tests ------------------------------------------------------
 
 // connectorDestroyed checks that every connector of the state is gone from
 // the API.
@@ -395,9 +395,8 @@ resource "hodor_connector" "c" {
 
 // keepFakeIntegration adds a connector of the fake provider outside Terraform.
 // The fake provider is the workspace's own, and a workspace's own provider
-// goes with its last connector (HOD-2096): without this one, replacing the
-// test's connector would delete the provider before creating it again
-// (followups.md#FU-7).
+// goes with its last connector: without this one, replacing the test's
+// connector would delete the provider before creating it again.
 func keepFakeIntegration(t *testing.T, ws *accWorkspace) {
 	t.Helper()
 	kept, err := ws.client(t).CreateConnectorWithResponse(context.Background(), ws.WorkspaceID, hodorapi.ConnectorCreate{

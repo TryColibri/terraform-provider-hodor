@@ -9,8 +9,8 @@ import (
 
 // WorkspaceMismatchError says that the configured workspace is not the API
 // key's. Every path of the public API starts with the workspace, and a
-// workspace that is not the key's answers 404 Not Found on all of them
-// (plan 38 D3), so a resource would otherwise read as deleted.
+// workspace that is not the key's answers 404 Not Found on all of them, so a
+// resource would otherwise read as deleted.
 //
 // It is not an *APIError: IsNotFound is false for it, so no resource takes it
 // for a resource deleted outside Terraform and drops it from the state.

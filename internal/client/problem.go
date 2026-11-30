@@ -11,8 +11,7 @@ import (
 	"github.com/TryColibri/terraform-provider-hodor/internal/hodorapi"
 )
 
-// ProblemTypeBase starts every Problem type the public API answers
-// (9-public-api.md, "Errors"). A type never changes for a given error.
+// ProblemTypeBase starts every Problem type the public API answers. A type never changes for a given error.
 const ProblemTypeBase = "https://api.hodor.ai/problems/"
 
 // The Problem types, by slug. A client tests these, never `detail`.
@@ -50,7 +49,7 @@ func (e *APIError) Error() string {
 	}
 	msg := fmt.Sprintf("the Hodor API answered %d %s", e.Status, text)
 	// A 5xx's detail is the generic sentence; below 500 it says what was
-	// refused (foundations DEC-15).
+	// refused.
 	if detail, err := e.Problem.Detail.Get(); e.Status < 500 && err == nil && detail != "" {
 		msg += ": " + detail
 	}

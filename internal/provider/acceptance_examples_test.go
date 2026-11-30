@@ -1,14 +1,16 @@
 package provider
 
-// Every example of the Registry docs runs (plan 38 D12). docs_test.go holds
+// Every example of the Registry docs runs. docs_test.go holds
 // each one valid Terraform; TestAccExamples applies each one on a workspace of
 // its own on the test stack, checks the plan after the apply is empty, and
 // destroys it.
 //
 // The stack has no Notion and no Linear, no alice@example.com, and no Notion
 // tool's arguments, so the test swaps those values, and only those, for the
-// stack's: the fake integration's slug, the seeded members; and the bootstrap's `for_each` over emails, whose string keys
-// the test framework's state reading does not take, for a `count`. Each swap
+// stack's: the fake integration's id for the examples' placeholder ids, the
+// seeded members; and a `for_each`
+// over emails, whose string keys the test framework's state reading does not
+// take, for a `count`. Each swap
 // must find its text in the example, so an example that changes fails here
 // until its swaps follow. Everything else runs as written.
 
@@ -44,45 +46,76 @@ type accExample struct {
 var accExamples = []accExample{
 	{file: "provider/provider.tf"},
 	{file: "resources/hodor_connector/resource.tf", swaps: fakeNotion, vars: notionKey},
-	{file: "resources/hodor_contract/resource.tf", swaps: fakeNotion},
+	{file: "resources/hodor_connector/personal-connector/main.tf", swaps: fakeNotion},
+	{file: "resources/hodor_contract/resource.tf"},
+	{file: "resources/hodor_contract/disabled-contract/main.tf"},
 	{file: "resources/hodor_contract_version/resource.tf", swaps: fakeNotion},
+	{file: "resources/hodor_contract_version/subset-of-tools/main.tf", swaps: fakeLinearReads},
 	{file: "resources/hodor_group/resource.tf"},
-	{file: "resources/hodor_group_membership/resource.tf", swaps: func(ws *accWorkspace) map[string]string {
-		return map[string]string{`"alice@example.com"`: strconv.Quote(ws.Members[0])}
-	}},
+	{file: "resources/hodor_group_membership/resource.tf", swaps: supportMembersByCount, vars: supportMembers},
 	{file: "data-sources/hodor_integration/data-source.tf", swaps: fakeNotion},
 	{file: "data-sources/hodor_permission_set/data-source.tf", swaps: func(ws *accWorkspace) map[string]string {
-		fake := strconv.Quote(ws.FakeIntegration)
-		// Linear's reading tools are its `__get_` and `__list_` ones; the
-		// fake's is `__read_record`.
-		return map[string]string{`= "notion"`: "= " + fake, `= "linear"`: "= " + fake, `"__get_"`: `"__read_"`}
+		swaps := fakeLinearReads(ws)
+		for old, new := range fakeNotion(ws) {
+			swaps[old] = new
+		}
+		return swaps
 	}},
 	{file: "data-sources/hodor_workspace/data-source.tf"},
+	{file: "rotate-connector-api-key/main.tf", swaps: fakeNotion, vars: notionKey},
 	{
 		file: "bootstrap/main.tf",
 		swaps: func(ws *accWorkspace) map[string]string {
 			swaps := fakeNotion(ws)
-			// terraform-plugin-testing reads the state through a shim that
-			// refuses a for_each's string keys: the same members, by count.
-			swaps["for_each = var.support_members"] = "count = length(var.support_members)"
-			swaps["each.value"] = "tolist(var.support_members)[count.index]"
+			for old, new := range supportMembersByCount(ws) {
+				swaps[old] = new
+			}
 			return swaps
 		},
 		vars: func(ws *accWorkspace) config.Variables {
-			members := make([]config.Variable, 0, len(ws.Members))
-			for _, m := range ws.Members {
-				members = append(members, config.StringVariable(m))
-			}
 			v := notionKey(ws)
-			v["support_members"] = config.SetVariable(members...)
+			v["support_members"] = supportMembers(ws)["support_members"]
 			return v
 		},
 	},
 }
 
+// The integration ids the examples write for Notion and Linear, as a reader
+// copies them from the Hodor app. No integration of the stack has them.
+const (
+	notionIntegrationID = "int_k3x9q2m1abCD"
+	linearIntegrationID = "int_7RfT2nW8yHcJ"
+)
+
+// fakeNotion swaps Notion's id for the fake integration's, which the seed
+// returns.
 func fakeNotion(ws *accWorkspace) map[string]string {
-	// The value only: `"notion"` is also the label of the example's blocks.
-	return map[string]string{`= "notion"`: "= " + strconv.Quote(ws.FakeIntegration)}
+	return map[string]string{strconv.Quote(notionIntegrationID): strconv.Quote(ws.FakeIntegrationID)}
+}
+
+// fakeLinearReads swaps Linear's id for the fake integration's. Linear's read
+// tools are its `__get_` and `__list_` ones; the fake's is `__read_record`.
+func fakeLinearReads(ws *accWorkspace) map[string]string {
+	return map[string]string{strconv.Quote(linearIntegrationID): strconv.Quote(ws.FakeIntegrationID), `"__get_"`: `"__read_"`}
+}
+
+// supportMembersByCount turns an example's `for_each` over
+// var.support_members into a `count`: terraform-plugin-testing reads the
+// state through a shim that refuses a for_each's string keys.
+func supportMembersByCount(*accWorkspace) map[string]string {
+	return map[string]string{
+		"for_each = var.support_members": "count = length(var.support_members)",
+		"each.value":                     "tolist(var.support_members)[count.index]",
+	}
+}
+
+// supportMembers gives var.support_members the stack's seeded members.
+func supportMembers(ws *accWorkspace) config.Variables {
+	members := make([]config.Variable, 0, len(ws.Members))
+	for _, m := range ws.Members {
+		members = append(members, config.StringVariable(m))
+	}
+	return config.Variables{"support_members": config.SetVariable(members...)}
 }
 
 // notionKey is any key: the fake connector takes any, and never calls out.
